@@ -2,7 +2,10 @@
   "name": "atrium-discord",
   "version": "0.4.0",
   "private": true,
-  "description": "Discord sidecar plugin for Atrium (Ghostty + discordo). Not part of the Atrium install.",
+  "description": "Discord sidecar plugin for Atrium (Discordo via Ghostty or official Electron desktop client).",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "engines": {
     "node": ">=18"
   },

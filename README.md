@@ -2,7 +2,29 @@
 
 Chat plugin for [Atrium](https://github.com/1Jamie/Atrium). It is not shipped inside Atrium. Current prerelease is **0.4.0**, aimed at Atrium `0.5.0-devel`.
 
-It uses Atrium's helpers `lib/plugin_secret.js` (token file and keyring lookup) and `lib/ghostty_runtime.js` (`ghosttyEmbedArgs`) from the installed `ATRIUM_ROOT`. Discordo itself stays at `~/.local/bin/discordo`.
+It uses Atrium's helpers `lib/plugin_secret.js` (token file and keyring lookup) and `lib/ghostty_runtime.js` (`ghosttyEmbedArgs`) from the installed `ATRIUM_ROOT`.
+
+## Backends, Mounts, & Staged Settings
+
+Click the **⚙ Settings** button in the Atrium header (next to the active `Chat` tab chip) to configure the client without disrupting an active call. Selections are staged until you press **Apply Changes**, which cleanly tears down the previous child process group (`SIGTERM` → `SIGKILL`), saves to `~/.config/atrium/plugins/discord.json`, bridges Rich Presence sockets, launches the new backend, and returns to the `Chat` pane (`discord-sidecar:app`, `clientSizing: 'dock'`):
+
+- **`discord`** (default): Official Discord Linux desktop client:
+  - **Native Tarball (Auto-Updating)**: Checks `https://discord.com/api/download?platform=linux&format=tar.gz` via HTTP `HEAD` redirect against `~/.local/share/atrium/apps/discord/Discord/resources/build_info.json`, updates silently when newer, and launches `Discord/Discord --multi-instance --enable-features=UseOzonePlatform --ozone-platform=wayland --no-sandbox`.
+  - **Flatpak** (when `com.discordapp.Discord` is installed): Launches `flatpak run --env=ELECTRON_OZONE_PLATFORM_HINT=wayland --talk-name=org.freedesktop.Notifications --talk-name=org.freedesktop.portal.Desktop [--env=TZ=<host-tz>] com.discordapp.Discord --multi-instance --no-sandbox --enable-features=UseOzonePlatform --ozone-platform=wayland`.
+- **`vesktop`**: Vencord Vesktop client (for native Wayland/PipeWire screensharing):
+  - **AppImage (Auto-Updating)**: Queries `https://api.github.com/repos/Vencord/Vesktop/releases/latest`, compares `tag_name` against `~/.local/share/atrium/apps/vesktop/version.txt`, extracts via `--appimage-extract` to `~/.local/share/atrium/apps/vesktop/squashfs-root/`, and launches `squashfs-root/vesktop --enable-features=UseOzonePlatform --ozone-platform=wayland --no-sandbox`.
+  - **Flatpak** (when `dev.vencord.Vesktop` is installed): Launches `flatpak run --env=ELECTRON_OZONE_PLATFORM_HINT=wayland --talk-name=org.freedesktop.Notifications --talk-name=org.freedesktop.portal.Desktop [--env=TZ=<host-tz>] dev.vencord.Vesktop --no-sandbox --enable-features=UseOzonePlatform --ozone-platform=wayland`.
+- **`discordo`**: Lightweight terminal client (`~/.local/bin/discordo`) running inside Ghostty with QR remote-auth sign-in.
+
+## Game Mode Go Live (Gamescope)
+
+In Steam Game Mode, Atrium installs a Gamescope-only ScreenCast portal backend that returns Gamescope’s PipeWire capture node (full Atrium frame, including overlays). Flatpak and native Discord/Vesktop clients talk to the host session bus + host PipeWire (already bridged by Lotus). Focus Atrium in Gamescope, then use Discord Go Live / screen share as usual.
+
+## Discord Rich Presence (RPC) Routing
+
+Host-level games (e.g. Proton/Wine games) expect `$XDG_RUNTIME_DIR/discord-ipc-0`:
+- **Native Tarball / AppImage**: Electron binds `$XDG_RUNTIME_DIR/discord-ipc-0` directly (any stale Flatpak symlink is cleared first).
+- **Flatpak**: Before spawning Flatpak Discord or Vesktop, the plugin runs `ln -sf $XDG_RUNTIME_DIR/app/<app.id>/discord-ipc-0 $XDG_RUNTIME_DIR/discord-ipc-0` so host games connect seamlessly into the sandboxed client.
 
 ## Install
 

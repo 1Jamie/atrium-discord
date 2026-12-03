@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discord Settings</title>
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+    }
+    .panel {
+      height: 100%;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow: auto;
+      background: transparent !important;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header h1 {
+      font-size: var(--atrium-text-body);
+      font-weight: 750;
+      color: var(--atrium-text);
+    }
+    .sub {
+      color: var(--atrium-text-dim);
+      font-size: var(--atrium-text-secondary);
+      line-height: 1.4;
+      max-width: 680px;
+    }
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      max-width: 780px;
+    }
+    .radio-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-height: 84px;
+      padding: 14px;
+      text-align: left;
+      background: var(--atrium-bg-card);
+      border: 1px solid var(--atrium-border-subtle);
+      border-radius: var(--atrium-radius-sm);
+      box-shadow: var(--atrium-highlight-top);
+      color: var(--atrium-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .radio-card.is-selected {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+    }
+    .radio-card:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .radio-card .top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .radio-card strong {
+      font-size: var(--atrium-text-secondary);
+      font-weight: 750;
+    }
+    .radio-card span.desc {
+      font-size: var(--atrium-text-section);
+      color: var(--atrium-text-dim);
+      line-height: 1.35;
+    }
+    .atrium-section[hidden] { display: none; }
+    .status-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 780px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-label {
+      color: var(--atrium-text-dim);
+      font-size: var(--atrium-text-secondary);
+    }
+    .status-val {
+      font-size: var(--atrium-text-secondary);
+      color: var(--atrium-text);
+      font-weight: 650;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 780px;
+    }
+    .btn {
+      appearance: none;
+      min-height: var(--atrium-touch);
+      padding: 0 18px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-card);
+      color: var(--atrium-text);
+      font: inherit;
+      font-size: var(--atrium-text-secondary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.apply {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+      color: var(--atrium-accent);
+    }
+    .btn.apply.is-dirty {
+      box-shadow: 0 0 0 2px var(--atrium-accent-soft), var(--atrium-highlight-top);
+    }
+    .btn.danger {
+      color: var(--atrium-danger);
+      border-color: rgba(251, 113, 133, 0.35);
+      background: rgba(251, 113, 133, 0.12);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .notice {
+      font-size: var(--atrium-text-secondary);
+      color: var(--atrium-text-muted);
+      min-height: 1.3em;
+    }
+    .notice.error { color: var(--atrium-danger); }
+    .notice.ok { color: var(--atrium-stat-fps); }
+  </style>
+</head>
+<body data-accent="chat">
+  <div class="panel atrium-panel atrium-fade-in">
+    <div class="header">
+      <div>
+        <h1>Discord Settings</h1>
+        <p class="sub">Changes are staged until you press Apply Changes, keeping active calls running while you browse.</p>
+      </div>
+      <span class="atrium-badge accent" id="runBadge">Stopped</span>
+    </div>
+
+    <!-- Row 1: Primary Backend Toggle -->
+    <section class="atrium-section">
+      <div class="atrium-section-title">1. Client Backend</div>
+      <div class="radio-grid" role="radiogroup" aria-label="Discord Client Backend">
+        <button type="button" class="radio-card atrium-focusable" id="optDiscord" role="radio" aria-checked="false">
+          <div class="top">
+            <strong>Official Discord</strong>
+            <span class="atrium-badge" id="badgeDiscord">Default</span>
+          </div>
+          <span class="desc">Official full desktop client on native Wayland.</span>
+        </button>
+
+        <button type="button" class="radio-card atrium-focusable" id="optVesktop" role="radio" aria-checked="false">
+          <div class="top">
+            <strong>Vesktop</strong>
+            <span class="atrium-badge" id="badgeVesktop">Vencord</span>
+          </div>
+          <span class="desc">Custom client with native Wayland &amp; PipeWire screensharing.</span>
+        </button>
+
+        <button type="button" class="radio-card atrium-focusable" id="optDiscordo" role="radio" aria-checked="false">
+          <div class="top">
+            <strong>Discordo (Terminal)</strong>
+            <span class="atrium-badge" id="badgeDiscordo">Ghostty</span>
+          </div>
+          <span class="desc">Lightweight terminal client inside Ghostty with QR login.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Row 2: Contextual Mount Selector -->
+    <section class="atrium-section" id="mountSection">
+      <div class="atrium-section-title">2. Mount &amp; Runtime</div>
+      <div class="radio-grid" role="radiogroup" aria-label="Mount Type">
+        <button type="button" class="radio-card atrium-focusable" id="optMountNative" role="radio" aria-checked="false">
+          <div class="top">
+            <strong id="nativeTitle">Native Tarball (Auto-Updating)</strong>
+            <span class="atrium-badge" id="badgeNative">Native</span>
+          </div>
+          <span class="desc" id="nativeDesc">Binds directly to $XDG_RUNTIME_DIR/discord-ipc-0 for game RPC.</span>
+        </button>
+
+        <button type="button" class="radio-card atrium-focusable" id="optMountFlatpak" role="radio" aria-checked="false" hidden>
+          <div class="top">
+            <strong>Flatpak</strong>
+            <span class="atrium-badge" id="badgeFlatpak">Sandboxed</span>
+          </div>
+          <span class="desc" id="flatpakDesc">Uses installed Flatpak with automatic RPC socket bridge.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Status Summary -->
+    <section class="atrium-section">
+      <div class="atrium-section-title">Active Process &amp; RPC</div>
+      <div class="atrium-card status-card">
+        <div class="status-row">
+          <span class="status-label">Active running client</span>
+          <span class="status-val" id="runningSummary">Not started</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Rich Presence (RPC)</span>
+          <span class="status-val" id="rpcSummary">$XDG_RUNTIME_DIR/discord-ipc-0</span>
+        </div>
+        <p class="notice" id="notice"></p>
+      </div>
+    </section>
+
+    <!-- Row 3: Action -->
+    <section class="atrium-section">
+      <div class="atrium-section-title">3. Apply</div>
+      <div class="actions">
+        <button type="button" class="btn apply atrium-focusable" id="btnApply">Apply Changes</button>
+        <button type="button" class="btn atrium-focusable" id="btnBack">Back to Chat</button>
+        <button type="button" class="btn atrium-focusable" id="btnCheckUpdate" hidden>Check for Updates</button>
+        <button type="button" class="btn atrium-focusable" id="btnAuth" hidden>Sign in</button>
+        <button type="button" class="btn danger atrium-focusable" id="btnSignOut" hidden>Sign out</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const optDiscord = document.getElementById('optDiscord');
+      const optVesktop = document.getElementById('optVesktop');
+      const optDiscordo = document.getElementById('optDiscordo');
+      const badgeDiscord = document.getElementById('badgeDiscord');
+      const badgeVesktop = document.getElementById('badgeVesktop');
+      const badgeDiscordo = document.getElementById('badgeDiscordo');
+
+      const mountSection = document.getElementById('mountSection');
+      const optMountNative = document.getElementById('optMountNative');
+      const optMountFlatpak = document.getElementById('optMountFlatpak');
+      const nativeTitle = document.getElementById('nativeTitle');
+      const nativeDesc = document.getElementById('nativeDesc');
+      const badgeNative = document.getElementById('badgeNative');
+      const badgeFlatpak = document.getElementById('badgeFlatpak');
+      const flatpakDesc = document.getElementById('flatpakDesc');
+
+      const runBadge = document.getElementById('runBadge');
+      const runningSummary = document.getElementById('runningSummary');
+      const rpcSummary = document.getElementById('rpcSummary');
+      const noticeEl = document.getElementById('notice');
+
+      const btnApply = document.getElementById('btnApply');
+      const btnBack = document.getElementById('btnBack');
+      const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+      const btnAuth = document.getElementById('btnAuth');
+      const btnSignOut = document.getElementById('btnSignOut');
+
+      let hostState = {
+        backend: 'discord',
+        mount: 'native',
+        runningConfig: null,
+        running: false,
+        switching: false,
+        discordoHasToken: false,
+        discord: null,
+        vesktop: null,
+        message: '',
+        messageKind: '',
+      };
+
+      let stagedConfig = {
+        backend: 'discord',
+        mount: 'native',
+      };
+      let dirty = false;
+
+      function send(channel, data) {
+        if (window.AtriumPlugin && typeof window.AtriumPlugin.send === 'function') {
+          window.AtriumPlugin.send(channel, data || {});
+        }
+      }
+
+      function flatpakInstalledFor(backend) {
+        if (backend === 'discord') return Boolean(hostState.discord && hostState.discord.flatpakInstalled);
+        if (backend === 'vesktop') return Boolean(hostState.vesktop && hostState.vesktop.flatpakInstalled);
+        return false;
+      }
+
+      function defaultMountFor(backend) {
+        if (backend === 'discordo') return 'native';
+        if (backend === hostState.backend && hostState.mount) {
+          if (hostState.mount === 'flatpak' && flatpakInstalledFor(backend)) return 'flatpak';
+          if (hostState.mount === 'native') return 'native';
+        }
+        return flatpakInstalledFor(backend) ? 'flatpak' : 'native';
+      }
+
+      function labelFor(cfg) {
+        if (!cfg) return 'Not started';
+        const b = cfg.backend === 'vesktop' ? 'Vesktop' : cfg.backend === 'discordo' ? 'Discordo' : 'Official Discord';
+        if (cfg.backend === 'discordo') return b + ' (Ghostty)';
+        return b + (cfg.mount === 'flatpak' ? ' · Flatpak' : ' · Native');
+      }
+
+      function configsEqual(a, b) {
+        if (!a || !b) return false;
+        const am = a.backend === 'discordo' ? 'native' : a.mount;
+        const bm = b.backend === 'discordo' ? 'native' : b.mount;
+        return a.backend === b.backend && am === bm;
+      }
+
+      function setStagedBackend(backend) {
+        if (hostState.switching) return;
+        stagedConfig.backend = backend;
+        stagedConfig.mount = defaultMountFor(backend);
+        dirty = !configsEqual(stagedConfig, { backend: hostState.backend, mount: hostState.mount });
+        render();
+      }
+
+      function setStagedMount(mount) {
+        if (hostState.switching || stagedConfig.backend === 'discordo') return;
+        stagedConfig.mount = mount === 'flatpak' && flatpakInstalledFor(stagedConfig.backend) ? 'flatpak' : 'native';
+        dirty = !configsEqual(stagedConfig, { backend: hostState.backend, mount: hostState.mount });
+        render();
+      }
+
+      function render() {
+        const busy = !!hostState.switching;
+        const b = stagedConfig.backend;
+        const hasFlatpak = flatpakInstalledFor(b);
+        const m = b === 'discordo' ? 'native' : (stagedConfig.mount === 'flatpak' && hasFlatpak ? 'flatpak' : 'native');
+        stagedConfig.mount = m;
+
+        // Row 1: Primary Backend
+        optDiscord.classList.toggle('is-selected', b === 'discord');
+        optVesktop.classList.toggle('is-selected', b === 'vesktop');
+        optDiscordo.classList.toggle('is-selected', b === 'discordo');
+        optDiscord.setAttribute('aria-checked', b === 'discord' ? 'true' : 'false');
+        optVesktop.setAttribute('aria-checked', b === 'vesktop' ? 'true' : 'false');
+        optDiscordo.setAttribute('aria-checked', b === 'discordo' ? 'true' : 'false');
+        optDiscord.disabled = busy;
+        optVesktop.disabled = busy;
+        optDiscordo.disabled = busy;
+
+        badgeDiscord.classList.toggle('accent', b === 'discord');
+        badgeVesktop.classList.toggle('accent', b === 'vesktop');
+        badgeDiscordo.classList.toggle('accent', b === 'discordo');
+
+        // Row 2: Contextual Mount Selector
+        if (b === 'discordo') {
+          mountSection.hidden = true;
+        } else {
+          mountSection.hidden = false;
+          if (b === 'discord') {
+            const d = hostState.discord || {};
+            nativeTitle.textContent = 'Native Tarball (Auto-Updating)';
+            nativeDesc.textContent = d.tarballInstalled && d.tarballVersion
+              ? 'Installed v' + d.tarballVersion + ' · Native Wayland + direct RPC socket.'
+              : 'Auto-downloads & updates official Linux tarball to ~/.local/share/atrium/apps/discord/.';
+            flatpakDesc.textContent = 'com.discordapp.Discord · Bridges RPC symlink automatically.';
+          } else {
+            const v = hostState.vesktop || {};
+            nativeTitle.textContent = 'AppImage (Auto-Updating)';
+            nativeDesc.textContent = v.appImageInstalled && v.version
+              ? 'Installed ' + v.version + ' · Native Wayland + direct RPC socket.'
+              : 'Auto-downloads & extracts latest Vesktop AppImage to ~/.local/share/atrium/apps/vesktop/.';
+            flatpakDesc.textContent = 'dev.vencord.Vesktop · Bridges RPC symlink automatically.';
+          }
+
+          optMountFlatpak.hidden = !hasFlatpak;
+          optMountNative.classList.toggle('is-selected', m === 'native');
+          optMountFlatpak.classList.toggle('is-selected', m === 'flatpak');
+          optMountNative.setAttribute('aria-checked', m === 'native' ? 'true' : 'false');
+          optMountFlatpak.setAttribute('aria-checked', m === 'flatpak' ? 'true' : 'false');
+          badgeNative.classList.toggle('accent', m === 'native');
+          badgeFlatpak.classList.toggle('accent', m === 'flatpak');
+          optMountNative.disabled = busy;
+          optMountFlatpak.disabled = busy;
+        }
+
+        // Status Card
+        if (busy) {
+          runBadge.textContent = 'Applying…';
+          runBadge.className = 'atrium-badge amber';
+        } else if (hostState.running && hostState.runningConfig) {
+          runBadge.textContent = labelFor(hostState.runningConfig);
+          runBadge.className = 'atrium-badge accent';
+        } else {
+          runBadge.textContent = 'Stopped';
+          runBadge.className = 'atrium-badge';
+        }
+
+        runningSummary.textContent = hostState.running && hostState.runningConfig
+          ? labelFor(hostState.runningConfig)
+          : 'Stopped (saved: ' + labelFor({ backend: hostState.backend, mount: hostState.mount }) + ')';
+
+        if (b === 'discordo') {
+          rpcSummary.textContent = 'Disabled (Discordo terminal client)';
+        } else if (m === 'flatpak') {
+          const appId = b === 'vesktop' ? 'dev.vencord.Vesktop' : 'com.discordapp.Discord';
+          rpcSummary.textContent = 'Flatpak symlink → app/' + appId + '/discord-ipc-0';
+        } else {
+          rpcSummary.textContent = 'Direct host socket ($XDG_RUNTIME_DIR/discord-ipc-0)';
+        }
+
+        // Row 3: Actions
+        const matchesRunning = Boolean(
+          hostState.running &&
+          hostState.runningConfig &&
+          configsEqual(stagedConfig, hostState.runningConfig)
+        );
+        const differsSaved = !configsEqual(stagedConfig, { backend: hostState.backend, mount: hostState.mount });
+
+        btnApply.disabled = busy;
+        btnApply.textContent = busy ? 'Applying…' : 'Apply Changes';
+        btnApply.classList.toggle('is-dirty', differsSaved || (!hostState.running && !busy));
+        btnBack.disabled = busy;
+
+        btnCheckUpdate.hidden = !(
+          (b === 'discord' || b === 'vesktop') &&
+          m === 'native' &&
+          !differsSaved
+        );
+        btnCheckUpdate.disabled = busy;
+
+        btnAuth.hidden = !(b === 'discordo' && !differsSaved && !hostState.discordoHasToken);
+        btnSignOut.hidden = !(b === 'discordo' && !differsSaved && hostState.discordoHasToken);
+        btnAuth.disabled = busy;
+        btnSignOut.disabled = busy;
+
+        if (dirty && differsSaved && !hostState.message) {
+          noticeEl.textContent = 'Staged: ' + labelFor(stagedConfig) + ' — click Apply Changes to switch.';
+          noticeEl.className = 'notice';
+        } else if (matchesRunning && dirty && !hostState.message) {
+          noticeEl.textContent = 'Matches the currently running process.';
+          noticeEl.className = 'notice';
+        } else {
+          noticeEl.textContent = hostState.message || '';
+          noticeEl.className = 'notice' + (hostState.messageKind ? ' ' + hostState.messageKind : '');
+        }
+      }
+
+      function onState(next) {
+        if (!next || typeof next !== 'object') return;
+        const wasSwitching = !!hostState.switching;
+        hostState = Object.assign({}, hostState, next);
+        if (!dirty || (wasSwitching && !hostState.switching)) {
+          stagedConfig = {
+            backend: hostState.backend || 'discord',
+            mount: hostState.mount || defaultMountFor(hostState.backend || 'discord'),
+          };
+          dirty = false;
+        }
+        render();
+      }
+
+      optDiscord.addEventListener('click', () => setStagedBackend('discord'));
+      optVesktop.addEventListener('click', () => setStagedBackend('vesktop'));
+      optDiscordo.addEventListener('click', () => setStagedBackend('discordo'));
+      optMountNative.addEventListener('click', () => setStagedMount('native'));
+      optMountFlatpak.addEventListener('click', () => setStagedMount('flatpak'));
+
+      btnApply.addEventListener('click', () => {
+        dirty = false;
+        send('settings-apply', {
+          backend: stagedConfig.backend,
+          mount: stagedConfig.mount,
+        });
+      });
+
+      btnBack.addEventListener('click', () => {
+        dirty = false;
+        stagedConfig = {
+          backend: hostState.backend || 'discord',
+          mount: hostState.mount || defaultMountFor(hostState.backend || 'discord'),
+        };
+        send('settings-open-chat', {});
+      });
+
+      btnCheckUpdate.addEventListener('click', () => send('settings-check-update', {}));
+      btnAuth.addEventListener('click', () => send('settings-discordo-auth', {}));
+      btnSignOut.addEventListener('click', () => send('settings-discordo-signout', {}));
+
+      window.addEventListener('plugin:discord-sidecar:settings-state', (e) => onState(e.detail));
+      window.addEventListener('atrium-pane-shown', () => {
+        dirty = false;
+        send('settings-get', {});
+      });
+
+      const wait = setInterval(() => {
+        if (!window.AtriumPlugin) return;
+        clearInterval(wait);
+        window.AtriumPlugin.on('settings-state', onState);
+        send('settings-get', {});
+      }, 80);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
