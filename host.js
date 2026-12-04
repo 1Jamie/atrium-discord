@@ -42,6 +42,7 @@ const {
   resolveVesktopLaunch,
   inspectVesktopStatus,
 } = require('./vesktop_backend');
+const { syncVesktopGlass } = require('./vesktop_glass');
 const { createFlatpakPresenceBridge } = require('./flatpak_presence');
 
 const DISCORDO = path.join(os.homedir(), '.local', 'bin', 'discordo');
@@ -328,6 +329,51 @@ async function activate(ctx) {
   let settingsOpen = false;
   let ghosttyBin = readReadyBinary();
   let ghosttyEnsure = null;
+  let glassSync = ctx && ctx.storage ? ctx.storage.get('glassSync', true) !== false : true;
+  let currentTheme =
+    typeof ctx.shell.getTheme === 'function' ? ctx.shell.getTheme() : '';
+
+  function syncVesktopGlassForState(mountOverride, { forceStrip = false } = {}) {
+    if (selectedConfig.backend !== 'vesktop' && !forceStrip) return null;
+    if (typeof ctx.shell.getTheme === 'function') {
+      const liveTheme = ctx.shell.getTheme();
+      if (liveTheme) currentTheme = liveTheme;
+    }
+    const mount = mountOverride || effectiveMountFor('vesktop', selectedConfig.mount);
+    try {
+      const res = syncVesktopGlass({
+        mount,
+        theme: currentTheme,
+        enabled: !forceStrip && glassSync,
+        log: (...args) => ctx.log(...args),
+      });
+      if (res.transparentChanged) {
+        ctx.log('enabled Vesktop native transparency in settings.json');
+      }
+      return res;
+    } catch (e) {
+      ctx.log('vesktop glass sync failed:', e && e.message ? e.message : e);
+      return null;
+    }
+  }
+
+  async function restartVesktopForTransparency() {
+    if (deactivated || switching || activeBackend !== 'vesktop' || !ctx.getPane('app')) {
+      return;
+    }
+    const myGen = ++switchGeneration;
+    switching = true;
+    try {
+      await teardownAppPane();
+      if (deactivated || myGen !== switchGeneration) return;
+      if (!settingsOpen && ctx.shell.mode !== 'game') {
+        await ensureAppPane();
+      }
+    } finally {
+      switching = false;
+      pushSettingsStateSync();
+    }
+  }
 
   let activeBackend = null;
   let runningConfig = null;
@@ -862,6 +908,9 @@ async function activate(ctx) {
 
     // Bridge or clear Discord RPC socket ($XDG_RUNTIME_DIR/discord-ipc-0) before spawn.
     const actualMount = launch.mode === 'flatpak' ? 'flatpak' : 'native';
+    if (isVesktop) {
+      syncVesktopGlassForState(actualMount);
+    }
     if (actualMount === 'flatpak') {
       const appId = isVesktop ? VESKTOP_FLATPAK_ID : FLATPAK_APP_ID;
       await bridgeFlatpakRpcSocket(appId, { log: (...args) => ctx.log(...args) });
@@ -1326,6 +1375,13 @@ async function activate(ctx) {
   }
 
   ctx.subscribe('discord-status', () => syncMediaUi());
+  ctx.subscribe('theme', (ev) => {
+    currentTheme = ev && ev.theme ? ev.theme : typeof ctx.shell.getTheme === 'function' ? ctx.shell.getTheme() : '';
+    const res = syncVesktopGlassForState();
+    if (res && res.transparentChanged && activeBackend === 'vesktop' && ctx.getPane('app')) {
+      void restartVesktopForTransparency();
+    }
+  });
 
   let pollInFlight = false;
   const mediaPollTimer = setInterval(() => {
@@ -1359,6 +1415,9 @@ async function activate(ctx) {
   const prevCleanup = ctxCleanups.get(ctx);
   ctxCleanups.set(ctx, async () => {
     clearInterval(mediaPollTimer);
+    if (selectedConfig.backend === 'vesktop') {
+      syncVesktopGlassForState(null, { forceStrip: true });
+    }
     if (typeof ctx.shell.setDiscordStatus === 'function') {
       ctx.shell.setDiscordStatus({ inVc: false, screenSharing: false });
     }
@@ -1368,6 +1427,8 @@ async function activate(ctx) {
   // Background ensure on plugin init only for discordo — never blocks game seat.
   if (selectedConfig.backend === 'discordo') {
     beginGhosttyEnsure();
+  } else if (selectedConfig.backend === 'vesktop') {
+    syncVesktopGlassForState();
   }
 
   await ensureChatDock();
