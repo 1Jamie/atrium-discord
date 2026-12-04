@@ -1,6 +1,24 @@
 {
   "id": "discord-sidecar",
   "name": "Discord Sidecar",
-  "version": "0.5.0",
-  "host": "host.js"
+  "version": "0.5.1",
+  "host": "host.js",
+  "repository": "1Jamie/atrium-discord",
+  "permissions": [
+    "ui:dock",
+    "ui:overlay",
+    "ui:action",
+    "process:external-app",
+    "secrets:keyring",
+    "storage"
+  ],
+  "data_policy": {
+    "egress": [
+      "discord.com",
+      "api.github.com",
+      "127.0.0.1"
+    ],
+    "persistence": "filesystem",
+    "local_derived_signals": "none"
+  }
 }
