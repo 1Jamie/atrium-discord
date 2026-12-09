@@ -210,8 +210,8 @@ function loadHostWithMocks({
   const hostPath = require.resolve('../host');
   const electronPath = require.resolve('../electron_backend');
   const vesktopPath = require.resolve('../vesktop_backend');
-  const ghosttyPath = require.resolve(path.join(ATRIUM_ROOT, 'lib', 'ghostty_runtime.js'));
-  const secretPath = require.resolve(path.join(ATRIUM_ROOT, 'lib', 'plugin_secret.js'));
+  const ghosttyPath = require.resolve('../lib/ghostty_runtime');
+  const secretPath = require.resolve('../lib/plugin_secret');
 
   delete require.cache[hostPath];
   delete require.cache[electronPath];
@@ -352,7 +352,7 @@ test('Staged apply, persistent discord.json, mount switching, and RPC symlink ro
     else process.env.ATRIUM_ROOT = prevRoot;
   });
 
-  const { readSecret, writeSecret } = require(path.join(ATRIUM_ROOT, 'lib', 'plugin_secret.js'));
+  const { readSecret, writeSecret } = require('../lib/plugin_secret');
   writeSecret('discord.token', 'secret-discordo-token');
 
   const ctx = createMockCtx({ initialStorage: {} });

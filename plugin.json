@@ -1,7 +1,7 @@
 {
   "id": "discord-sidecar",
   "name": "Discord Sidecar",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "host": "host.js",
   "repository": "1Jamie/atrium-discord",
   "permissions": [

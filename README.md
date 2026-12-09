@@ -1,8 +1,8 @@
 # atrium-discord
 
-Chat plugin for [Atrium](https://github.com/1Jamie/Atrium). It is not shipped inside Atrium. Current version is **0.5.2**, aimed at Atrium `0.5.0-rc.0`.
+Chat plugin for [Atrium](https://github.com/1Jamie/Atrium). It is not shipped inside Atrium. Current version is **0.5.3**, aimed at Atrium `0.5.0-rc.1`.
 
-It uses Atrium's helpers `lib/plugin_secret.js` (token file and keyring lookup) and `lib/ghostty_runtime.js` (`ghosttyEmbedArgs`) from the installed `ATRIUM_ROOT`.
+It bundles its own `lib/plugin_secret.js` (token file and keyring lookup) and `lib/ghostty_runtime.js` (`ghosttyEmbedArgs`) helpers.
 
 ## Backends, Mounts, & Staged Settings
 

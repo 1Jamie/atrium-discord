@@ -6,28 +6,17 @@ const path = require('path');
 const { execFile } = require('child_process');
 const QRCode = require('qrcode');
 
-function atriumLib(file) {
-  const roots = [];
-  if (process.env.ATRIUM_ROOT) roots.push(process.env.ATRIUM_ROOT);
-  roots.push(path.resolve(__dirname, '../..'));
-  for (const root of roots) {
-    const full = path.join(root, 'lib', file);
-    if (fs.existsSync(full)) return require(full);
-  }
-  throw new Error(`atrium-discord: cannot find lib/${file} (set ATRIUM_ROOT to the Atrium prefix)`);
-}
-
 const {
   readSecret,
   writeSecret,
   clearSecret,
   lookupKeyring,
-} = atriumLib('plugin_secret.js');
+} = require('./lib/plugin_secret');
 const {
   ensureGhostty,
   readReadyBinary,
   ghosttyEmbedArgs,
-} = atriumLib('ghostty_runtime.js');
+} = require('./lib/ghostty_runtime');
 const { RemoteAuthSession, DESKTOP_UA_SHORT } = require('./remote_auth');
 const {
   FLATPAK_APP_ID,
@@ -522,22 +511,28 @@ async function activate(ctx) {
   async function showPreparingUi() {
     if (ctx.getPane('prep')) {
       const pane = ctx.getPane('prep');
+      if (typeof ctx.shell.placeContributionPane === 'function') {
+        ctx.shell.placeContributionPane('discord-sidecar:app', pane, ctx.shell.win);
+      }
       pane.setVisible(true);
-      try {
-        await ctx.shell.selectDockSlot('discord-sidecar:prep');
-      } catch (_) {}
       return pane;
     }
-    prepTabDisp = await ctx.registerContribution({
-      id: 'prep',
-      label: 'Discord',
-      sortKey: 9,
-      content: { kind: 'servo', entry: 'ui/preparing.html' },
-      input: { mode: 'pointer' },
+    const pane = await ctx.createSurfacePane('prep', {
+      entry: 'ui/preparing.html',
+      defaultRect: { x: 0, y: 0, width: 400, height: 600 },
+      layer: 'drawer',
+      visibility: 'overlay-only',
+      interactive: 'overlay-only',
+      reposition(p, w) {
+        if (typeof ctx.shell.placeContributionPane === 'function') {
+          ctx.shell.placeContributionPane('discord-sidecar:app', p, w);
+        }
+      },
     });
-    try {
-      await ctx.shell.selectDockSlot('discord-sidecar:prep');
-    } catch (_) {}
+    if (pane && typeof ctx.shell.placeContributionPane === 'function') {
+      ctx.shell.placeContributionPane('discord-sidecar:app', pane, ctx.shell.win);
+    }
+    if (pane) pane.setVisible(true);
     return ctx.getPane('prep');
   }
 
@@ -1041,6 +1036,10 @@ async function activate(ctx) {
           const appPane = ctx.getPane('app');
           if (appPane && appPane.visible) {
             appPane.setVisible(false);
+          }
+          const prepPane = ctx.getPane('prep');
+          if (prepPane && prepPane.visible) {
+            prepPane.setVisible(false);
           }
         }
       },
